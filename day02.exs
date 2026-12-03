@@ -1,37 +1,40 @@
 defmodule Day02 do
   @pattern "roygbv"
-  def solve do
-    "day2_input"
-    |> File.read!()
-    |> String.trim()
-    |> calculate_distance(@pattern)
+  def solve(path) do
+    input = path |> File.read!() |> String.trim()
+    {distance(input), longest_distance(input)}
   end
 
-  def calculate_distance(input, pattern) do
+  def distance(input, pattern \\ @pattern) do
+    idx =
+      pattern
+      |> String.graphemes()
+      |> Enum.with_index()
+      |> Map.new()
+
+    size = map_size(idx)
+
     input
     |> String.graphemes()
-    |> move(String.graphemes(pattern), 0, 0)
+    |> Enum.reduce({0, 0}, fn char, {position, total} ->
+      target = Map.fetch!(idx, char)
+      {target, total + Integer.mod(target - position - 1, size) + 1}
+    end)
+    |> elem(1)
   end
 
-  defp move([], _pattern, _position, distance), do: distance
+  def longest_distance(input, pattern \\ @pattern) do
+    [_start | rest] = String.graphemes(pattern)
+    size = length(rest) + 1
+    present = input |> String.graphemes() |> MapSet.new()
 
-  defp move([next | rest], pattern, position, distance) do
-    {new_position, steps} = find_next(pattern, next, position, 0)
+    lowest =
+      rest
+      |> Enum.with_index(1)
+      |> Enum.find_value(size, fn {colour, k} -> if colour in present, do: k end)
 
-    move(rest, pattern, new_position, distance + steps)
-  end
-
-  defp find_next(pattern, target, position, steps) do
-    next_position = position + 1
-    index = rem(next_position, length(pattern))
-    current = Enum.at(pattern, index)
-
-    if current == target do
-      {next_position, steps + 1}
-    else
-      find_next(pattern, target, next_position, steps + 1)
-    end
+    size * String.length(input) - (size - lowest)
   end
 end
 
-IO.inspect(Day02.solve())
+IO.inspect(Day02.solve("day2_input"))
